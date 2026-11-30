@@ -133,6 +133,45 @@ function thumbUrl(coverUrl) {
     return coverUrl.replace('/full/', '/thumb/').replace(/\.[^.\/]+$/, '.jpg');
 }
 
+// Covers at least this wide relative to their height get special handling in
+// 3:4 thumbnail cards. 0.95 catches the ~1:1 board games and card decks as
+// well as the true landscape covers (~1.3-1.7).
+const WIDE_COVER_RATIO = 0.95;
+
+/**
+ * Point a thumbnail <img> at a product's cover, fitting wide covers into the
+ * 3:4 card instead of letting a centred crop cut them up.
+ *
+ * Almost every cover is portrait, but ~170 are landscape or square: the
+ * 2008-2013 Dragon/Dungeon issues (screen-native, online-only) plus a dozen
+ * boxed sets, board games and accessories. Once the image loads, its parent
+ * wrap gets one of two classes (styled in common.css):
+ *   .cover-wide-crop  magazines — crop anchored left, keeping the vertical
+ *                     masthead and losing the right edge of the art
+ *   .cover-wide       everything else — whole cover shown, on a blurred copy
+ *                     of itself, so a title running across the top survives
+ *
+ * The parent must be position: relative; overflow: hidden. Safe to call again
+ * on the same <img> (the games reuse theirs across rounds): classes are reset
+ * and only one load listener is ever attached.
+ */
+function setCoverSrc(img, product) {
+    const wrap = img.parentElement;
+    const src = thumbUrl(product.cover_url);
+    wrap.classList.remove('cover-wide', 'cover-wide-crop');
+    wrap.style.setProperty('--cover-src', `url("${src}")`);
+    img.dataset.coverType = product.type || '';
+    if (!img.dataset.coverFit) {
+        img.dataset.coverFit = '1';
+        img.addEventListener('load', () => {
+            if (img.naturalWidth / img.naturalHeight < WIDE_COVER_RATIO) return;
+            img.parentElement.classList.add(
+                img.dataset.coverType === 'magazine' ? 'cover-wide-crop' : 'cover-wide');
+        });
+    }
+    img.src = src;
+}
+
 /**
  * Read the saved filter state from localStorage.
  * Returns parsed object, or null if nothing is saved / parse fails.

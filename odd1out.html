@@ -606,7 +606,7 @@
         img.classList.remove('loaded');
         loading.style.display = '';
         loading.textContent = 'Loading\u2026';
-        img.src = thumbUrl(product.cover_url);
+        setCoverSrc(img, product);
         img.alt = product.title;
 
         valueEl.textContent = '';

@@ -539,10 +539,10 @@
                     img.loading = 'lazy';
                     img.alt = p.title;
                     img.className = 'loading';
-                    img.src = thumbUrl(p.cover_url);
                     img.onload  = () => img.classList.remove('loading');
                     img.onerror = () => img.classList.remove('loading');
                     imgWrap.appendChild(img);
+                    setCoverSrc(img, p);   // after appendChild: it styles the wrap
                 } else {
                     imgWrap.classList.add('no-cover');
                     const ph = document.createElement('span');

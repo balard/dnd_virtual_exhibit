@@ -112,3 +112,29 @@
     justify-content: center;
     margin-top: 1.25rem;
 }
+
+/* ---- Wide covers in 3:4 thumbnail cards ----
+   Classes are set on the image's wrap by setCoverSrc() in utils.js.
+   Selectors carry .card-img-wrap so they outrank each page's own
+   `object-fit: cover` rule, whatever order the stylesheets load in. */
+
+/* Magazines: keep the vertical masthead on the left edge. */
+.card-img-wrap.cover-wide-crop img { object-position: left center; }
+
+/* Everything else: the whole cover, centred on a dark blurred copy of itself.
+   isolation makes the wrap a stacking context so the z-index:-1 backdrop sits
+   above the wrap's background but below the image and any card overlays. */
+.card-img-wrap.cover-wide { isolation: isolate; }
+.card-img-wrap.cover-wide img {
+    object-fit: contain;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+}
+.card-img-wrap.cover-wide::before {
+    content: '';
+    position: absolute;
+    inset: -12%;            /* overscan so the blur has no faded edge */
+    z-index: -1;
+    background: var(--cover-src) center / cover no-repeat;
+    filter: blur(14px) brightness(0.45) saturate(1.1);
+    pointer-events: none;
+}
