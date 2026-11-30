@@ -31,6 +31,8 @@
             justify-content: center;
             overflow: hidden;
             min-height: 0;
+            /* Query container for the shrink-to-fit rule on .cover-slot img */
+            container-type: size;
         }
 
         .spread-images {
@@ -50,8 +52,14 @@
             height: 100%;
         }
 
+        /* Shrink to fit. Height alone used to set the size, which is fine for
+           books (two portraits ≈ 1.5× as wide as tall) but box sets and card
+           decks run 2.6–3.3× and were clipped off both sides. Both covers share
+           one height, capped so their combined width fits the area:
+             (area width − side padding − gap) / (sum of the two aspect ratios)
+           --ratio-sum is set by updateFit() from the covers' real dimensions. */
         .cover-slot img {
-            max-height: 100%;
+            max-height: min(100%, calc((100cqw - 4rem - 16px) / var(--ratio-sum, 1.5)));
             width: auto;
             display: block;
             border: 1px solid var(--accent);
@@ -302,6 +310,7 @@
         const frontLoad   = document.getElementById('front-loading');
         const backLoad    = document.getElementById('back-loading');
         const backSlot    = document.getElementById('back-slot');
+        const spreadArea  = document.getElementById('spread-area');
         const toolYear    = document.getElementById('tool-year');
         const toolCredits = document.getElementById('tool-credits');
         const btnBack     = document.getElementById('btn-back');
@@ -357,24 +366,44 @@
                 // assigning that to .src would request "/null" and 404.
                 imgEl.src = '';
                 imgEl.alt = '';
+                imgEl.dataset.ratio = '';
                 imgEl.classList.remove('loading');
                 loadingEl.textContent = 'Not available';
+                updateFit();
                 return;
             }
             const t = new Image();
             t.onload = () => {
                 imgEl.src = t.src;
                 imgEl.alt = alt;
+                // read from the preloader: imgEl's own naturalWidth may not be
+                // updated yet in the same tick
+                imgEl.dataset.ratio = t.naturalWidth / t.naturalHeight;
                 imgEl.classList.remove('loading');
                 loadingEl.classList.remove('visible');
+                updateFit();
             };
             t.onerror = () => {
                 imgEl.src = '';
                 imgEl.alt = '';
+                imgEl.dataset.ratio = '';
                 imgEl.classList.remove('loading');
                 loadingEl.textContent = 'Not available';
+                updateFit();
             };
             t.src = src;
+        }
+
+        // Feed the shrink-to-fit CSS the combined width of the visible covers,
+        // in units of their shared height. A cover not (yet) loaded counts as
+        // a typical 3:4 portrait.
+        function coverRatio(imgEl) {
+            return parseFloat(imgEl.dataset.ratio) || 0.75;
+        }
+        function updateFit() {
+            let sum = coverRatio(frontImg);
+            if (backSlot.classList.contains('visible')) sum += coverRatio(backImg);
+            spreadArea.style.setProperty('--ratio-sum', sum.toFixed(4));
         }
 
         // ── Render ────────────────────────────────────────────────
@@ -397,7 +426,9 @@
                 backSlot.classList.remove('visible');
                 backImg.src = '';
                 backImg.dataset.loadedFor = '';
+                backImg.dataset.ratio = '';
             }
+            updateFit();
 
             // Toolbar
             toolYear.textContent = p.year || '';
